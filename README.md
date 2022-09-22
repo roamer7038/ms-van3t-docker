@@ -1,8 +1,8 @@
 # SUMO for Docker
 
-交通シミュレータSUMOの実行環境．
+交通シミュレータ SUMO の実行環境．
 
-Dockerコンテナ内にシミュレータ実行環境を用意し，X Window Systemを通してホストPCにアプリケーションを表示する．
+Docker コンテナ内にシミュレータ実行環境を用意し，X Window System を通してホスト PC にアプリケーションを表示する．
 
 ```mermaid
 flowchart TB
@@ -24,10 +24,9 @@ flowchart TB
   end
 ```
 
-
 ## QUICK START
 
-### X 転送の許可（ホストPC実行）
+### X 転送の許可（ホスト PC 実行）
 
 ```
 xhost local:
@@ -46,30 +45,71 @@ GUI アプリを X 転送するために必須．
 
 ```
 docker build --build-arg USER=$USER - < Dockerfile -t docker-sumo
-docker run -it --rm\
-    --env="DISPLAY:$DISPLAY" \
-    --volume="/etc/group:/etc/group:ro" \
-    --volume="/etc/passwd:/etc/passwd:ro" \
-    --volume="/etc/shadow:/etc/shadow:ro" \
-    --volume="/etc/sudoers.d:/etc/sudoers.d:ro" \
-    --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-    --user=$USER \
-    docker-sumo \
-    bash
+docker run -it --rm \
+  --env="DISPLAY" \
+  --volume="/etc/group:/etc/group:ro" \
+  --volume="/etc/passwd:/etc/passwd:ro" \
+  --volume="/etc/shadow:/etc/shadow:ro" \
+  --volume="/etc/sudoers.d:/etc/sudoers.d:ro" \
+  --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
+  --user=$USER \
+  docker-sumo \
+  bash
 ```
 
 実行結果の取得など，必要に応じて任意のディレクトリをマウントする．
 
 ### アプリケーションの実行（コンテナ内）
 
-[OSMWebWizard](https://sumo.dlr.de/docs/Tutorials/OSMWebWizard.html)の実行．
+[OSMWebWizard](https://sumo.dlr.de/docs/Tutorials/OSMWebWizard.html)の実行．Firefox が起動する．
 
 ```
 python /sumo/tools/osmWebWizard.py
 ```
 
-SUMOの実行．
+SUMO の実行．
 
 ```
 sumo-gui osm.net.xml
 ```
+
+## TUTORIAL
+
+QUICKSTARTと同様にコンテナをビルド，起動する．
+
+```
+# ホストPC実行
+docker run -it --rm \
+  --env="DISPLAY" \
+  --volume="/etc/group:/etc/group:ro" \
+  --volume="/etc/passwd:/etc/passwd:ro" \
+  --volume="/etc/shadow:/etc/shadow:ro" \
+  --volume="/etc/sudoers.d:/etc/sudoers.d:ro" \
+  --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
+  --user=$USER \
+  docker-sumo \
+  bash
+```
+
+OSMWebWizardを使って，交通シミュレーションの実験シナリオ（道路や信号の配置，自動車の移動情報）を生成する．
+OSMWebWizardはウェブアプリとして提供されているため，コンテナ内のFirefoxを通して使う．
+以下のpythonプログラムを実行するとブラウザが起動する．
+
+```
+# コンテナ内実行
+python /sumo/tools/osmWebWizard.py
+```
+
+アプリケーション画面が開けたら，Positionの検索欄に「kashiwanoha」と入力してSearchボタンをクリックする．
+柏の葉キャンパス付近の地図が表示されたらSelect Areaのチェックボタンをクリックし，実験エリアの範囲を選択する．
+
+![](./doc/osmWebWizard.png)
+
+設定を済ませたら，Generate Scenarioボタンをクリックする．
+シナリオ生成が完了すると，自動的にSUMOシミュレータが起動する．
+
+![](./doc/sumo.png)
+
+地図が表示されるので，再生アイコンをクリックするとシミュレーションが開始される（地図を拡大してみると，車両等が移動しているのが確認できる）．
+一定時間経過するとシミュレーションの終了を通知するダイアログが表示される．
+
