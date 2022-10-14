@@ -7,38 +7,35 @@ Docker コンテナ内にシミュレータ実行環境を用意し，X Window S
 ```mermaid
 flowchart TB
   subgraph Host
-    direction BT
-
-    X[X Server]<--/tmp/.X11-unix-->SUMO
-    X[X Server]<--/tmp/.X11-unix-->Firefox
-
     subgraph Docker
         SUMO
-        Firefox
+        NS3
+        Firefox[OSMWebWizard\non Firefox]
         Bash
     end
-
-    Terminal-.->Bash
-    Bash-.Launch.->SUMO
-    Bash-.Launch.->Firefox
+    
+    Terminal-.docker run.->Bash
+    Bash-.Launch.->Firefox<--/tmp/.X11-unix-->X[X Server]
+    Bash-.Launch.->SUMO<--/tmp/.X11-unix-->X[X Server]
+    Bash-.Launch.->NS3<--ms-van3t-->SUMO
   end
 ```
 
+## 想定動作環境
+
+Dockerがインストールされたx86-64マシン
+
+確認済
+- WSLg (windows11 WSL2)
+- Arch Linux
+
+未確認
+- XQuartz (macOS)
+- VcXsrv (windows10)
+
 ## QUICK START
 
-### X 転送の許可（ホスト PC 実行）
-
-権限周りでＸ転送ができない場合は以下のコマンドで許可する
-
-```
-xhost local:
-```
-
-終了時には通常状態に戻す．
-
-```
-xhost --local:
-```
+GUIアプリケーションを起動したい場合は，X11アプリができるように設定する．
 
 ### ビルドおよび起動
 
@@ -142,3 +139,16 @@ docker build時にDNSの解決ができずにインターネット接続がで�
 docker run時の場合は，
 `--dns 8.8.8.8`オプションを付与してコンテナイメージを実行する．
 
+## GUIアプリケーションが転送されない
+
+権限周りが問題の場合はホストPCで以下のコマンドで許可する
+
+```
+xhost local:
+```
+
+終了時には通常状態に戻す．
+
+```
+xhost --local:
+```
