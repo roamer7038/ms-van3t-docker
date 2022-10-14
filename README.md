@@ -131,6 +131,8 @@ cd /sumo/ms-van3t/ns-3.33
 
 SUMOが起動し，車両の移動と通信がシミュレートされる．
 
+![](./doc/v2i-areaSpeedAdvisor-lte.png)
+
 # トラブルシューティング
 
 ## DNS解決ができない
