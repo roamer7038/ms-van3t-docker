@@ -24,8 +24,10 @@ ENV TZ Asia/Tokyo
 # GUI（Mesa）関連
 ENV LIBGL_ALWAYS_SOFTWARE 1
 
-# SUMOの依存関連
+# 必要なパッケージをインストール
 RUN apt update && apt install -y \
+  sudo \
+  git \
   wget \
   make \
   cmake \
@@ -37,7 +39,9 @@ RUN apt update && apt install -y \
   libproj-dev \
   libgl2ps-dev \
   swig \
-  firefox # python /sumo/tools/osmWebWizard.py で起動する用のブラウザ
+  firefox 
+# python /sumo/tools/osmWebWizard.py でFirefoxが起動する
+# ms3-van3tの推奨IDEを導入する：libclang-common-8-dev qtcreater 
 
 # SUMOのダウンロードおよび解凍
 RUN wget http://downloads.sourceforge.net/project/sumo/sumo/version%20$SUMO_VERSION/sumo-src-$SUMO_VERSION.tar.gz
@@ -55,10 +59,27 @@ RUN make -j$(nproc)
 WORKDIR $SUMO_HOME/
 ENV PATH $PATH:$SUMO_HOME/bin
 
+# ユーザを作成する
 # --build-arg USER=$USER でユーザを指定
 # SUMO_USERはコンテナ実行するユーザ名とホストPCのユーザ名を一致させる
 ARG USER ubuntu
 ENV SUMO_USER $USER
-RUN adduser $SUMO_USER --disabled-password
+RUN adduser $SUMO_USER --disabled-password --gecos ""
 RUN chown -R $SUMO_USER:$SUMO_USER $SUMO_HOME
+# パスワード無しでsudo実行可能にする
+# RUN echo "root ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+RUN echo "$SUMO_USER ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers.d/$SUMO_USER
+RUN chmod 0440 /etc/sudoers.d/$SUMO_USER
+
+USER $SUMO_USER:$SUMO_USER
+# NS3とms-van3tをインストールする
+RUN git clone https://github.com/marcomali/ms-van3t
+WORKDIR $SUMO_HOME/ms-van3t
+RUN yes '' | ./sandbox_builder.sh install-dependencies
+# NS3のビルド
+WORKDIR $SUMO_HOME/ms-van3t/ns-3.33
+# (add here what you want to enable)
+RUN ./waf configure --build-profile=optimized --enable-examples --enable-tests
+RUN ./waf build
+
 # CMD sumo-gui
