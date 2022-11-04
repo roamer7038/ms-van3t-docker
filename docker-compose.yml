@@ -1,0 +1,36 @@
+# Docker Compose
+# 
+# Usage:
+# docker compose build --build-arg="USER=$USER"
+# docker compose up -d
+# 
+# docker compose exec --user $USER ms-van3t /bin/bash
+# docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33/sumo.conf.d ms-van3t /sumo/tools/osmWebWizard.py
+# docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33 ms-van3t ./waf --run "v2i-areaSpeedAdvisor-80211p"
+#
+version: "3"
+
+services:
+  ms-van3t:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USER: $USER
+    image: ms-van3t
+    container_name: ms-van3t
+    volumes:
+      - /etc/group:/etc/group:ro
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/shadow:/etc/shadow:ro
+      - /etc/sudoers.d:/etc/sudoers.d:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./scratch:/sumo/ms-van3t/ns-3.33/scratch:rw
+      - ./sumo.conf.d:/sumo/ms-van3t/ns-3.33/sumo.conf.d:rw
+    ports:
+      - "8080:8080"
+    environment:
+      - DISPLAY
+    stdin_open: true
+    tty: true
+    working_dir: /sumo/ms-van3t/ns-3.33
