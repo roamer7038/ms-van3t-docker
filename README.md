@@ -1,7 +1,8 @@
-# SUMO for Docker
+# ms-van3t for Docker
 
-交通シミュレータ SUMO の実行環境．
+[ms-van3t](https://github.com/ms-van3t-devs/ms-van3t)のDockerコンテナ実行環境．
 
+ネットワークシミュレータNS3と交通シミュレータSUMOを連携させたシミュレーションが可能．
 Docker コンテナ内にシミュレータ実行環境を用意し，X Window System を通してホスト PC にアプリケーションを表示する．
 
 ```mermaid
@@ -17,33 +18,36 @@ flowchart TB
     Terminal-.docker run.->Bash
     Bash-.Launch.->Firefox<--/tmp/.X11-unix-->X[X Server]
     Bash-.Launch.->SUMO<--/tmp/.X11-unix-->X[X Server]
-    Bash-.Launch.->NS3<--ms-van3t-->SUMO
+    Bash-.Launch.->NS3<--TraCI-->SUMO
   end
 ```
 
 ## 想定動作環境
 
-Dockerがインストールされたx86-64マシン
+Dockerがインストールされたx86-64マシン，必要に応じてX11環境．
 
 確認済
-- WSLg (windows11 WSL2)
-- Arch Linux
+- Windows11 WSLg
+- Windows10 VcXsrv
+- Arch Linux X11
 
 未確認
-- XQuartz (macOS)
-- VcXsrv (windows10)
+- macOS XQuartz
 
 ## QUICK START
 
-GUIアプリケーションを起動したい場合は，X11アプリができるように設定する．
 
 ### ビルドおよび起動
 
-自分のユーザ名を指定する．
-GUI アプリを X 転送するために必須．
+自分のユーザ名を指定してビルドおよびコンテナを起動する．
+GUIアプリケーションを起動したい場合は，ホストPCでX11アプリができるように設定する．
+
+#### Docker
+
+Dockerイメージをビルドおよびコンテナを起動するには以下のようにコマンド実行する．
 
 ```
-docker build --build-arg USER=$USER - < Dockerfile -t docker-sumo
+docker build --build-arg USER=$USER - < Dockerfile -t ms-van3t
 docker run -it --rm \
   --env="DISPLAY" \
   --volume="/etc/group:/etc/group:ro" \
@@ -52,13 +56,40 @@ docker run -it --rm \
   --volume="/etc/sudoers.d:/etc/sudoers.d:ro" \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
   --user=$USER \
-  docker-sumo \
+  ms-van3t \
   bash
 ```
 
-実行結果の取得など，必要に応じて任意のディレクトリをマウントする．
+実行結果を得たりソースコードを保持したい場合は必要に応じて任意のディレクトリをマウントする．
 
-### アプリケーションの実行（コンテナ内）
+#### Docker Compose
+
+Docker Composeを使う場合は以下のようにコマンドを実行する．
+
+```
+  docker compose build --build-arg="USER=$USER"
+  docker compose up -d
+```
+
+sudoでdocker composeを実行する場合は `-E` オプションでユーザの環境変数を渡す．
+
+```
+  sudo -E docker compose up -d
+```
+
+`docker-compose.yml`内は必要に応じて編集する．
+デフォルトでは，`scratch`，`sumo.conf.d`，`$HOME`をマウントする．
+
+
+コンテナが起動したら，以下のように対話シェルを実行したり，直接必要なコマンドを実行する．
+
+```
+  docker compose exec --user $USER ms-van3t /bin/bash
+  docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33/sumo.conf.d ms-van3t /sumo/tools/osmWebWizard.py
+  docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33 ms-van3t ./waf --run "v2i-areaSpeedAdvisor-80211p"
+```
+
+### アプリケーションの実行例（コンテナ内）
 
 [OSMWebWizard](https://sumo.dlr.de/docs/Tutorials/OSMWebWizard.html)の実行．Firefox が起動する．
 
@@ -66,10 +97,16 @@ docker run -it --rm \
 python /sumo/tools/osmWebWizard.py
 ```
 
-SUMO の実行．
+OSMWebWizardで作った実験ファイルを使ってSUMOを実行．
 
 ```
-sumo-gui osm.net.xml
+sumo-gui /path/to/osm.sumocfg
+```
+
+NS3で`scratch`ディレクトリにあるシミュレーションプログラムを実行する．
+
+```
+./waf --run "scratch-simulator"
 ```
 
 ## TUTORIAL
@@ -86,11 +123,11 @@ docker run -it --rm \
   --volume="/etc/sudoers.d:/etc/sudoers.d:ro" \
   --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
   --user=$USER \
-  docker-sumo \
+  ms-van3t \
   bash
 ```
 
-### OSMWebWizard Example
+### OSMWebWizard example
 
 OSMWebWizardを使って，交通シミュレーションの実験シナリオ（道路や信号の配置，自動車の移動情報）を生成する．
 OSMWebWizardはウェブアプリとして提供されているため，コンテナ内のFirefoxを通して使う．
@@ -113,8 +150,6 @@ python /sumo/tools/osmWebWizard.py
 
 地図が表示されるので，再生アイコンをクリックするとシミュレーションが開始される（地図を拡大してみると，車両等が移動しているのが確認できる）．
 一定時間経過するとシミュレーションの終了を通知するダイアログが表示される．
-
-シミュレーションログはカレントディレクトリに生成される
 
 ### ms-van3t V2I example
 

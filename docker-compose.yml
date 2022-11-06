@@ -1,12 +1,14 @@
 # Docker Compose
 # 
 # Usage:
-# docker compose build --build-arg="USER=$USER"
-# docker compose up -d
+#   docker compose build --build-arg="USER=$USER"
+#   docker compose up -d
+# If sudo privilege is required, pass the user's environment variables with -E option.
+#   sudo -E docker compose up -d
 # 
-# docker compose exec --user $USER ms-van3t /bin/bash
-# docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33/sumo.conf.d ms-van3t /sumo/tools/osmWebWizard.py
-# docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33 ms-van3t ./waf --run "v2i-areaSpeedAdvisor-80211p"
+#   docker compose exec --user $USER ms-van3t /bin/bash
+#   docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33/sumo.conf.d ms-van3t /sumo/tools/osmWebWizard.py
+#   docker compose exec --user $USER --workdir /sumo/ms-van3t/ns-3.33 ms-van3t ./waf --run "v2i-areaSpeedAdvisor-80211p"
 #
 version: "3"
 
@@ -27,6 +29,7 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - ./scratch:/sumo/ms-van3t/ns-3.33/scratch:rw
       - ./sumo.conf.d:/sumo/ms-van3t/ns-3.33/sumo.conf.d:rw
+      - $HOME:$HOME:rw
     ports:
       - "8080:8080"
     environment:
